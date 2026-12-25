@@ -76,7 +76,7 @@
       font-weight: 500;
     }
 
-    .nav-links a:hover { color: var(--primary); }
+    .nav-links a:hover, .nav-links a.active { color: var(--primary); font-weight: 600; }
 
     .container {
       max-width: 1040px;
@@ -287,8 +287,14 @@
       color: #334155;
     }
 
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
     .btn-copy-full {
-      margin-top: 10px;
       background: var(--primary);
       color: #ffffff;
       border: none;
@@ -297,10 +303,22 @@
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
-      align-self: flex-start;
     }
 
     .btn-copy-full:hover { background: var(--primary-hover); }
+
+    .btn-word {
+      background: #0f766e;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-word:hover { background: #115e59; }
 
     .ref-card {
       background: var(--surface);
@@ -339,13 +357,14 @@
 <header>
   <div class="brand-wrap">
     <a href="/" class="brand">RisetGap</a>
-    <span class="version-pill">v1.0 &bull; Academic Research Assistant</span>
+    <span class="version-pill">v1.1 &bull; Academic Research Assistant</span>
   </div>
   <nav class="nav-links">
     <a href="https://kelasdata.my.id" target="_blank">TzDevPortal</a>
-    <a href="https://kelasdata.my.id" target="_blank">JurnalFinder</a>
-    <a href="https://kelasdata.my.id" target="_blank">JurnalCheck</a>
-    <a href="https://kelasdata.my.id" target="_blank">SitasiCheck</a>
+    <a href="https://jurnal.kelasdata.my.id" target="_blank">JurnalFinder</a>
+    <a href="https://cekjurnal.kelasdata.my.id" target="_blank">JurnalCheck</a>
+    <a href="https://sitasi.kelasdata.my.id" target="_blank">SitasiCheck</a>
+    <a href="/" class="active">RisetGap</a>
   </nav>
 </header>
 
@@ -392,7 +411,6 @@
 
   <section id="resultSection" style="display:none;">
     <div class="results-grid">
-      <!-- Card 1: Gap & Novelty -->
       <div class="res-card">
         <div>
           <div class="res-header">
@@ -403,7 +421,6 @@
         </div>
       </div>
 
-      <!-- Card 2: Rekomendasi Judul -->
       <div class="res-card">
         <div>
           <div class="res-header">
@@ -413,7 +430,6 @@
         </div>
       </div>
 
-      <!-- Card 3: Rumusan Masalah & Variabel -->
       <div class="res-card">
         <div>
           <div class="res-header">
@@ -426,7 +442,6 @@
         </div>
       </div>
 
-      <!-- Card 4: Kerangka Proposal -->
       <div class="res-card">
         <div>
           <div class="res-header">
@@ -436,7 +451,10 @@
           <div class="outline-item"><strong>Bab II: Tinjauan Pustaka</strong> &mdash; <span id="bab2Text"></span></div>
           <div class="outline-item"><strong>Bab III: Metodologi</strong> &mdash; <span id="bab3Text"></span></div>
         </div>
-        <button class="btn-copy-full" onclick="copyFullFramework(this)">Salin Semua Kerangka</button>
+        <div class="action-row">
+          <button class="btn-copy-full" onclick="copyFullFramework(this)">Salin Semua Kerangka</button>
+          <button class="btn-word" onclick="exportToWord()">Unduh Draft (.doc)</button>
+        </div>
       </div>
     </div>
 
@@ -578,6 +596,68 @@
     const orig = btnEl.textContent;
     btnEl.textContent = "Kerangka Tersalin!";
     setTimeout(() => { btnEl.textContent = orig; }, 1600);
+  }
+
+  function exportToWord() {
+    if (!currentData) return;
+    const { meta, analysis: a, references } = currentData;
+
+    const docHtml = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:w="urn:schemas-microsoft-com:office:word"
+            xmlns="http://w3.org">
+      <head><meta charset="utf-8"><title>Draft Proposal Penelitian</title>
+      <style>
+        body { font-family: "Times New Roman", serif; font-size: 12pt; line-height: 1.5; }
+        h1 { font-size: 16pt; text-align: center; text-transform: uppercase; }
+        h2 { font-size: 13pt; margin-top: 16pt; border-bottom: 1px solid #000; padding-bottom: 3pt; }
+        p, li { text-align: justify; }
+      </style>
+      </head>
+      <body>
+        <h1>RANCANGAN KERANGKA PROPOSAL PENELITIAN</h1>
+        <p><strong>Topik Penelitian:</strong> ${escapeHtml(meta.topic)}<br>
+        <strong>Jenjang &amp; Metode:</strong> ${escapeHtml(meta.level)} &mdash; ${escapeHtml(meta.method)}<br>
+        <strong>Tingkat Kebaruan (Novelty):</strong> ${escapeHtml(a.novelty_score || "Tinggi")}</p>
+
+        <h2>1. Rekomendasi Judul Penelitian</h2>
+        <ol>${(a.titles || []).map(t => `<li>${escapeHtml(t)}</li>`).join("")}</ol>
+
+        <h2>2. Identifikasi Research Gap &amp; Kebaruan (Novelty)</h2>
+        <ul>${(a.gaps || []).map(g => `<li>${escapeHtml(g)}</li>`).join("")}</ul>
+
+        <h2>3. Variabel Penelitian</h2>
+        <ul>
+          <li><strong>Variabel Bebas / Fokus (X):</strong> ${escapeHtml(a.variables?.independent || "-")}</li>
+          <li><strong>Variabel Terikat / Luaran (Y):</strong> ${escapeHtml(a.variables?.dependent || "-")}</li>
+        </ul>
+
+        <h2>4. Rumusan Masalah</h2>
+        <ol>${(a.research_questions || []).map(q => `<li>${escapeHtml(q)}</li>`).join("")}</ol>
+
+        <h2>5. Garis Besar Kerangka Proposal (Bab I - Bab III)</h2>
+        <p><strong>BAB I. PENDAHULUAN</strong><br>${escapeHtml(a.outline?.bab1 || "-")}</p>
+        <p><strong>BAB II. TINJAUAN PUSTAKA</strong><br>${escapeHtml(a.outline?.bab2 || "-")}</p>
+        <p><strong>BAB III. METODOLOGI PENELITIAN</strong><br>${escapeHtml(a.outline?.bab3 || "-")}</p>
+
+        ${Array.isArray(references) && references.length > 0 ? `
+          <h2>6. Referensi Literatur Pendukung (OpenAlex)</h2>
+          <ol>${references.map(r => `<li>${escapeHtml(r.title)} (${r.year}). <em>${escapeHtml(r.journal)}</em>. ${escapeHtml(r.doi || "")}</li>`).join("")}</ol>
+        ` : ""}
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(["\ufeff", docHtml], { type: "application/msword" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const slug = meta.topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+    link.href = url;
+    link.download = `Draft-Proposal-${slug || "RisetGap"}.doc`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   function escapeHtml(str) {

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RisetGap — Asisten Analisis Research Gap, Novelty &amp; Kerangka Proposal</title>
+  <meta name="description" content="Temukan kebaruan ilmiah (novelty), rekomendasi judul, variabel, rumusan masalah, dan kerangka proposal penelitian berbasis AI dan literatur OpenAlex." />
+  <link rel="icon" type="image/png" href="https://jsdelivr.net" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --blue-soft: #eff6ff;
+      --blue-text: #1e40af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .version-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: var(--muted);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 14px;
+      font-size: 0.875rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .nav-links a:hover { color: var(--primary); }
+
+    .container {
+      max-width: 1040px;
+      margin: 28px auto;
+      padding: 0 18px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .input-card {
+      max-width: 760px;
+      margin: 0 auto 28px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      background: #ffffff;
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus { border-color: var(--primary); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .btn-primary {
+      width: 100%;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: var(--primary);
+      color: #ffffff;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .sample-hint {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .sample-hint button {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 0.8rem;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .results-grid { grid-template-columns: 1fr; }
+    }
+
+    .res-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .res-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .res-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .badge-green {
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--green-bg);
+      color: var(--green-text);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .gap-list {
+      padding-left: 18px;
+      font-size: 0.89rem;
+      color: #334155;
+    }
+
+    .gap-list li { margin-bottom: 8px; }
+
+    .title-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.89rem;
+    }
+
+    .title-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .btn-copy {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-copy:hover {
+      background: var(--blue-soft);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    .var-pill {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+
+    .var-pill strong { color: var(--primary); }
+
+    .rq-list {
+      padding-left: 18px;
+      font-size: 0.88rem;
+      margin-top: 8px;
+      color: #334155;
+    }
+
+    .rq-list li { margin-bottom: 6px; }
+
+    .outline-item {
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+      color: #334155;
+    }
+
+    .btn-copy-full {
+      margin-top: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      align-self: flex-start;
+    }
+
+    .btn-copy-full:hover { background: var(--primary-hover); }
+
+    .ref-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .ref-card h3 {
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+
+    .ref-list {
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .ref-list li { margin-bottom: 6px; }
+    .ref-list a { color: var(--primary); text-decoration: none; }
+    .ref-list a:hover { text-decoration: underline; }
+
+    footer {
+      text-align: center;
+      padding: 24px 16px;
+      color: var(--muted);
+      font-size: 0.83rem;
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand-wrap">
+    <a href="/" class="brand">RisetGap</a>
+    <span class="version-pill">v1.0 &bull; Academic Research Assistant</span>
+  </div>
+  <nav class="nav-links">
+    <a href="https://kelasdata.my.id" target="_blank">TzDevPortal</a>
+    <a href="https://kelasdata.my.id" target="_blank">JurnalFinder</a>
+    <a href="https://kelasdata.my.id" target="_blank">JurnalCheck</a>
+    <a href="https://kelasdata.my.id" target="_blank">SitasiCheck</a>
+  </nav>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <h1>Asisten Analisis Research Gap &amp; Kerangka Penelitian</h1>
+    <p>Temukan kebaruan ilmiah (novelty), rekomendasi judul, dan kerangka proposal berbasis AI &amp; literatur OpenAlex.</p>
+  </section>
+
+  <section class="input-card">
+    <div class="form-group">
+      <label for="topicInput">Topik / Bidang Penelitian</label>
+      <input type="text" id="topicInput" placeholder="Contoh: Deteksi Dini Penyakit Tanaman Padi Menggunakan Deep Learning" />
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="levelSelect">Jenjang</label>
+        <select id="levelSelect">
+          <option value="Skripsi (S1)">Skripsi (S1)</option>
+          <option value="Tesis (S2)">Tesis (S2)</option>
+          <option value="Disertasi (S3)">Disertasi (S3)</option>
+          <option value="Artikel Jurnal Nasional / Internasional">Artikel Jurnal</option>
+        </select>
+      </div>
+      <div>
+        <label for="methodSelect">Pendekatan Metode</label>
+        <select id="methodSelect">
+          <option value="Kuantitatif">Kuantitatif</option>
+          <option value="Kualitatif">Kualitatif</option>
+          <option value="Research and Development (R&D)">Research &amp; Development (R&amp;D)</option>
+          <option value="Eksperimen / Komputasi">Eksperimen / Komputasi</option>
+          <option value="Mixed Methods">Mixed Methods</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="analyzeBtn" class="btn-primary" onclick="runAnalysis()">Analisis Research Gap &amp; Kerangka</button>
+
+    <div class="sample-hint">
+      Bingung mulai dari mana? <button type="button" onclick="fillSample()">Gunakan topik contoh</button>
+    </div>
+  </section>
+
+  <section id="resultSection" style="display:none;">
+    <div class="results-grid">
+      <!-- Card 1: Gap & Novelty -->
+      <div class="res-card">
+        <div>
+          <div class="res-header">
+            <h2>Identifikasi Research Gap &amp; Novelty</h2>
+            <span class="badge-green" id="noveltyBadge">Peluang Kebaruan Tinggi</span>
+          </div>
+          <ul class="gap-list" id="gapList"></ul>
+        </div>
+      </div>
+
+      <!-- Card 2: Rekomendasi Judul -->
+      <div class="res-card">
+        <div>
+          <div class="res-header">
+            <h2>Rekomendasi Judul Penelitian</h2>
+          </div>
+          <div id="titleList"></div>
+        </div>
+      </div>
+
+      <!-- Card 3: Rumusan Masalah & Variabel -->
+      <div class="res-card">
+        <div>
+          <div class="res-header">
+            <h2>Rumusan Masalah &amp; Variabel</h2>
+          </div>
+          <div class="var-pill"><strong>Variabel Bebas / Fokus (X):</strong> <span id="varX"></span></div>
+          <div class="var-pill"><strong>Variabel Terikat / Luaran (Y):</strong> <span id="varY"></span></div>
+          <div style="font-size:0.86rem; font-weight:600; margin-top:10px;">Rumusan Masalah:</div>
+          <ol class="rq-list" id="rqList"></ol>
+        </div>
+      </div>
+
+      <!-- Card 4: Kerangka Proposal -->
+      <div class="res-card">
+        <div>
+          <div class="res-header">
+            <h2>Kerangka Proposal (Bab 1 - Bab 3)</h2>
+          </div>
+          <div class="outline-item"><strong>Bab I: Pendahuluan</strong> &mdash; <span id="bab1Text"></span></div>
+          <div class="outline-item"><strong>Bab II: Tinjauan Pustaka</strong> &mdash; <span id="bab2Text"></span></div>
+          <div class="outline-item"><strong>Bab III: Metodologi</strong> &mdash; <span id="bab3Text"></span></div>
+        </div>
+        <button class="btn-copy-full" onclick="copyFullFramework(this)">Salin Semua Kerangka</button>
+      </div>
+    </div>
+
+    <div class="ref-card" id="refCard" style="display:none;">
+      <h3>Referensi Literatur Terkait (OpenAlex) sebagai Dasar Analisis</h3>
+      <ol class="ref-list" id="refList"></ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  RisetGap — Asisten Research Gap &amp; Kerangka Proposal berbasis Cloudflare Workers AI | Coder by <strong>tezzaigha</strong>
+</footer>
+
+<script>
+  const WORKER_API_URL = ["https://", "riset-api.wahyudisofyan899.workers.dev", "/api/analyze"].join("");
+  let currentData = null;
+
+  function fillSample() {
+    document.getElementById("topicInput").value = "Deteksi Dini Penyakit Tanaman Padi Menggunakan Deep Learning";
+    document.getElementById("levelSelect").value = "Skripsi (S1)";
+    document.getElementById("methodSelect").value = "Eksperimen / Komputasi";
+  }
+
+  async function runAnalysis() {
+    const topic = document.getElementById("topicInput").value.trim();
+    const level = document.getElementById("levelSelect").value;
+    const method = document.getElementById("methodSelect").value;
+
+    if (topic.length < 5) {
+      alert("Silakan masukkan topik penelitian minimal 5 karakter.");
+      return;
+    }
+
+    const btn = document.getElementById("analyzeBtn");
+    btn.disabled = true;
+    btn.textContent = "Menganalisis Literatur & Menyusun Kerangka AI...";
+
+    try {
+      const res = await fetch(WORKER_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, level, method })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal memproses analisis");
+
+      currentData = data;
+      renderAnalysis(data);
+    } catch (err) {
+      alert("Terjadi kesalahan: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Analisis Research Gap & Kerangka";
+    }
+  }
+
+  function renderAnalysis(data) {
+    const a = data.analysis;
+    document.getElementById("noveltyBadge").textContent = "Peluang Kebaruan " + (a.novelty_score || "Tinggi");
+
+    document.getElementById("gapList").innerHTML = (a.gaps || [])
+      .map(g => `<li>${escapeHtml(g)}</li>`)
+      .join("");
+
+    document.getElementById("titleList").innerHTML = (a.titles || [])
+      .map((t, idx) => `
+        <div class="title-item">
+          <span>${escapeHtml(t)}</span>
+          <button class="btn-copy" onclick="copyText(${idx}, this)">Salin</button>
+        </div>
+      `)
+      .join("");
+
+    document.getElementById("varX").textContent = a.variables?.independent || "-";
+    document.getElementById("varY").textContent = a.variables?.dependent || "-";
+
+    document.getElementById("rqList").innerHTML = (a.research_questions || [])
+      .map(q => `<li>${escapeHtml(q)}</li>`)
+      .join("");
+
+    document.getElementById("bab1Text").textContent = a.outline?.bab1 || "-";
+    document.getElementById("bab2Text").textContent = a.outline?.bab2 || "-";
+    document.getElementById("bab3Text").textContent = a.outline?.bab3 || "-";
+
+    const refs = data.references || [];
+    const refCard = document.getElementById("refCard");
+    if (refs.length > 0) {
+      document.getElementById("refList").innerHTML = refs
+        .map(r => `<li><strong>${escapeHtml(r.title)}</strong> (${r.year}) &mdash; <em>${escapeHtml(r.journal)}</em> ${r.doi ? `[<a href="${escapeHtml(r.doi)}" target="_blank" rel="noopener">DOI</a>]` : ""}</li>`)
+        .join("");
+      refCard.style.display = "block";
+    } else {
+      refCard.style.display = "none";
+    }
+
+    const section = document.getElementById("resultSection");
+    section.style.display = "block";
+    section.scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function copyText(titleIdx, btnEl) {
+    const text = currentData?.analysis?.titles?.[titleIdx];
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    const orig = btnEl.textContent;
+    btnEl.textContent = "Tersalin!";
+    setTimeout(() => { btnEl.textContent = orig; }, 1500);
+  }
+
+  async function copyFullFramework(btnEl) {
+    if (!currentData) return;
+    const { meta, analysis: a } = currentData;
+    const fullText = [
+      `RANCANGAN PROPOSAL PENELITIAN (${meta.level} - ${meta.method})`,
+      `Topik: ${meta.topic}`,
+      ``,
+      `1. REKOMENDASI JUDUL:`,
+      ...(a.titles || []).map((t, i) => `   ${i + 1}. ${t}`),
+      ``,
+      `2. RESEARCH GAP & NOVELTY:`,
+      ...(a.gaps || []).map(g => `   - ${g}`),
+      ``,
+      `3. VARIABEL PENELITIAN:`,
+      `   - Variabel Bebas / Fokus (X): ${a.variables?.independent || "-"}`,
+      `   - Variabel Terikat / Luaran (Y): ${a.variables?.dependent || "-"}`,
+      ``,
+      `4. RUMUSAN MASALAH:`,
+      ...(a.research_questions || []).map((q, i) => `   ${i + 1}. ${q}`),
+      ``,
+      `5. KERANGKA PROPOSAL:`,
+      `   - Bab I Pendahuluan: ${a.outline?.bab1 || "-"}`,
+      `   - Bab II Tinjauan Pustaka: ${a.outline?.bab2 || "-"}`,
+      `   - Bab III Metodologi: ${a.outline?.bab3 || "-"}`
+    ].join("\n");
+
+    await navigator.clipboard.writeText(fullText);
+    const orig = btnEl.textContent;
+    btnEl.textContent = "Kerangka Tersalin!";
+    setTimeout(() => { btnEl.textContent = orig; }, 1600);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+</script>
+
+</body>
+</html>

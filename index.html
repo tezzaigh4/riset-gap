@@ -374,7 +374,7 @@
   </nav>
 </header>
 
-<main class="container">
+<main id="mainAppArea" style="display:none;">
   <section class="hero">
     <h1>Asisten Analisis Research Gap &amp; Kerangka Penelitian</h1>
     <p>Temukan kebaruan ilmiah (novelty), rekomendasi judul, dan kerangka proposal berbasis AI &amp; literatur OpenAlex.</p>
@@ -482,7 +482,7 @@
   <div style="background:#fff; width:100%; max-width:400px; padding:24px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.1);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
       <h3 id="authTitle" style="font-size:18px; color:#0f172a;">Masuk ke RisetGap</h3>
-      <button onclick="closeModal('authModal')" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+      <button onclick="if(getUserSession()) closeModal('authModal')" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
     </div>
     <div id="authAlert" style="display:none; padding:10px; border-radius:6px; font-size:13px; margin-bottom:12px;"></div>
     
@@ -548,26 +548,35 @@
     try { return JSON.parse(localStorage.getItem("risetgap_user")); } catch { return null; }
   }
 
-  function updateAuthUI() {
+    function updateAuthUI() {
     const user = getUserSession();
     const btnLogin = document.getElementById("btnOpenLogin");
     const btnLogout = document.getElementById("btnLogout");
     const btnAdmin = document.getElementById("btnAdminPanel");
     const quotaBadge = document.getElementById("quotaBadge");
+    const mainApp = document.getElementById("mainAppArea");
+    const authModal = document.getElementById("authModal");
 
     if (user) {
+      // Sudah login: tampilkan aplikasi & sembunyikan modal login
+      if (mainApp) mainApp.style.display = "block";
+      authModal.style.display = "none";
       btnLogin.style.display = "none";
       btnLogout.style.display = "inline-block";
       quotaBadge.style.display = "inline-block";
       quotaBadge.innerText = user.role === "admin" ? "Admin (Unlimited)" : `Kuota: ${user.usage}/${user.limit} hari ini`;
       btnAdmin.style.display = user.role === "admin" ? "inline-block" : "none";
     } else {
+      // Belum login: sembunyikan aplikasi & paksa munculkan modal login
+      if (mainApp) mainApp.style.display = "none";
       btnLogin.style.display = "inline-block";
       btnLogout.style.display = "none";
       btnAdmin.style.display = "none";
       quotaBadge.style.display = "none";
+      openAuthModal("login");
     }
   }
+
 
   function openAuthModal(mode) {
     authMode = mode;

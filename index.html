@@ -377,7 +377,7 @@
 <main id="mainAppArea" style="display:none;">
   <section class="hero">
     <h1>Asisten Analisis Research Gap &amp; Kerangka Penelitian</h1>
-    <p>Temukan kebaruan ilmiah (novelty), rekomendasi judul, dan kerangka proposal berbasis AI &amp; literatur OpenAlex.</p>
+    <p>Temukan kebaruan ilmiah (novelty), rekomendasi judul, dan kerangka proposal berbasis AI.</p>
   </section>
 
   <section class="input-card">
@@ -514,7 +514,7 @@
       <button onclick="closeModal('adminModal')" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
     </div>
     
-    <!-- Pengaturan Batas Global -->
+ 
     <div style="background:#f8fafc; padding:16px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:16px;">
       <label style="display:block; font-size:13px; font-weight:600; margin-bottom:8px;">Batas Penggunaan Harian Default (Kali/Hari)</label>
       <div style="display:flex; gap:10px;">
@@ -873,17 +873,28 @@
     }
   }
 
-    function renderAnalysisResult(analysisText, references) {
+  let lastAnalysisData = { topic: "", level: "", method: "", analysis: "", references: [] };
+
+  function renderAnalysisResult(analysisText, references) {
+    const inputTopic = document.querySelector('#mainAppArea input[type="text"]');
+    const selects = document.querySelectorAll('#mainAppArea select');
+    lastAnalysisData = {
+      topic: inputTopic ? inputTopic.value.trim() : "Topik Penelitian",
+      level: selects[0] ? selects[0].value : "",
+      method: selects[1] ? selects[1].value : "",
+      analysis: analysisText || "",
+      references: references || []
+    };
+
     let resultBox = document.getElementById("risetgapResultContainer");
     if (!resultBox) {
       resultBox = document.createElement("div");
       resultBox.id = "risetgapResultContainer";
-      // Samakan lebar maksimal dengan kotak form di atasnya & posisikan di tengah
       resultBox.style.cssText = "max-width: 780px; margin: 24px auto 40px auto; padding: 0 16px; font-family: inherit; color: #1e293b;";
       document.getElementById("mainAppArea").appendChild(resultBox);
     }
 
-    // Pisahkan teks AI berdasarkan bagian bernomor (1. s/d 5.) menjadi kartu-kartu rapi
+    
     const raw = String(analysisText || "").trim();
     const sections = raw.split(/\n(?=(?:\*\*)?[1-5]\.\s)/g);
 
@@ -947,22 +958,97 @@
     resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function downloadAnalysisDoc() {
-    const el = document.getElementById("aiResultBody");
-    if (!el) return;
-    const htmlContent = `
-      <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://w3.org'>
-      <head><meta charset='utf-8'><title>Draft Research Gap</title></head>
-      <body style="font-family:Arial,sans-serif;line-height:1.6;">${el.innerHTML}</body>
-      </html>`;
-    const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+    function downloadAnalysisDoc() {
+    if (!lastAnalysisData.analysis) {
+      alert("Belum ada hasil analisis untuk diunduh.");
+      return;
+    }
+
+    const { topic, level, method, analysis, references } = lastAnalysisData;
+    const raw = String(analysis).trim();
+    const sections = raw.split(/\n(?=(?:\*\*)?[1-5]\.\s)/g);
+
+    const sectionsHtml = sections.map((sec) => {
+      const lines = sec.trim().split("\n");
+      const titleLine = lines[0].replace(/\*\*/g, "").trim();
+      const bodyLines = lines.slice(1).filter((l) => l.trim() !== "");
+
+      const paragraphsHtml = bodyLines.map((line) => {
+        let clean = line
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+          .trim();
+
+       
+        if (/^[\*\-]\s+/.test(clean)) {
+          clean = clean.replace(/^[\*\-]\s+/, "• ");
+          return `<p style="margin: 0 0 6pt 18pt; text-align: justify; line-height: 1.5;">${clean}</p>`;
+        }
+        return `<p style="margin: 0 0 8pt 0; text-align: justify; line-height: 1.5;">${clean}</p>`;
+      }).join("");
+
+      return `
+        <h2 style="font-size: 13pt; font-weight: bold; color: #1e3a8a; margin: 16pt 0 6pt 0; border-bottom: 1pt solid #cbd5e1; padding-bottom: 3pt;">
+          ${titleLine}
+        </h2>
+        ${paragraphsHtml}
+      `;
+    }).join("");
+
+    const refsHtml = references.length
+      ? `
+        <h2 style="font-size: 13pt; font-weight: bold; color: #1e3a8a; margin: 18pt 0 8pt 0; border-bottom: 1pt solid #cbd5e1; padding-bottom: 3pt;">
+          6. Referensi Literatur Terkait
+        </h2>
+        ${references.map((r, idx) => `
+          <p style="margin: 0 0 6pt 18pt; text-indent: -18pt; line-height: 1.45;">
+            ${idx + 1}. <strong>${r.title}</strong> (${r.year || "-"}). ${r.authors || "Penulis tidak tercantum"}.
+            ${r.doi ? `<br><span style="font-size: 10pt; color: #2563eb;">Tautan: ${r.doi}</span>` : ""}
+          </p>
+        `).join("")}
+      `
+      : "";
+
+    const docTemplate = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:w="urn:schemas-microsoft-com:office:word"
+            xmlns="http://w3.org">
+      <head>
+        <meta charset="utf-8">
+        <title>Draft Research Gap - ${topic}</title>
+        <style>
+          @page { size: A4; margin: 2.54cm; }
+          body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000000; }
+        </style>
+      </head>
+      <body>
+        <h1 style="font-size: 15pt; text-align: center; text-transform: uppercase; margin: 0 0 4pt 0;">
+          DRAF ANALISIS RESEARCH GAP &amp; KERANGKA PENELITIAN
+        </h1>
+        <p style="text-align: center; font-size: 10.5pt; color: #475569; margin: 0 0 16pt 0;">
+          Jenjang: ${level} | Pendekatan: ${method}
+        </p>
+        <p style="margin: 0 0 12pt 0; padding: 8pt; background-color: #f8fafc; border: 1pt solid #cbd5e1;">
+          <strong>Topik Penelitian:</strong> ${topic}
+        </p>
+        ${sectionsHtml}
+        ${refsHtml}
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(["\ufeff", docTemplate], { type: "application/msword" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'Draft_Research_Gap.doc';
+    const safeFilename = topic.replace(/[^a-zA-Z0-9\s]/g, "").trim().replace(/\s+/g, "_").slice(0, 40) || "Draft_Research_Gap";
+    a.download = `${safeFilename}.doc`;
     a.click();
     URL.revokeObjectURL(url);
   }
+
 
   
 </script>

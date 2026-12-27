@@ -477,7 +477,7 @@
 <footer>
   RisetGap — Asisten Research Gap &amp; Kerangka Proposal berbasis Cloudflare Workers AI | Coder by <strong>tezzaigha</strong>
 </footer>
-<!-- MODAL LOGIN & REGISTER -->
+
 <div id="authModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:999; align-items:center; justify-content:center;">
   <div style="background:#fff; width:100%; max-width:400px; padding:24px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.1);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -506,21 +506,50 @@
   </div>
 </div>
 
-<!-- MODAL DASHBOARD ADMIN -->
+
 <div id="adminModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:999; align-items:center; justify-content:center;">
-  <div style="background:#fff; width:95%; max-width:650px; max-height:85vh; overflow-y:auto; padding:24px; border-radius:12px;">
+  <div style="background:#fff; width:95%; max-width:740px; max-height:88vh; overflow-y:auto; padding:24px; border-radius:12px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-      <h3 style="font-size:18px; color:#0f172a;">Dashboard Admin — Pengaturan Kuota</h3>
+      <h3 style="font-size:18px; color:#0f172a;">Dashboard Admin — Pengaturan Pengguna & Kuota</h3>
       <button onclick="closeModal('adminModal')" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
     </div>
     
-    <div style="background:#f8fafc; padding:16px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:20px;">
-      <label style="display:block; font-size:13px; font-weight:600; margin-bottom:8px;">Batas Penggunaan Harian per User (Kali/Hari)</label>
+    <!-- Pengaturan Batas Global -->
+    <div style="background:#f8fafc; padding:16px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:16px;">
+      <label style="display:block; font-size:13px; font-weight:600; margin-bottom:8px;">Batas Penggunaan Harian Default (Kali/Hari)</label>
       <div style="display:flex; gap:10px;">
         <input type="number" id="adminLimitInput" min="1" max="500" style="width:120px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
         <button onclick="saveDailyLimit()" style="padding:8px 16px; background:#2563eb; color:#fff; border:none; border-radius:6px; cursor:pointer;">Simpan Batas</button>
       </div>
       <p id="adminSaveMsg" style="font-size:12px; color:#166534; margin-top:6px;"></p>
+    </div>
+
+   
+    <div id="editUserBox" style="display:none; background:#eff6ff; padding:16px; border-radius:8px; border:1px solid #bfdbfe; margin-bottom:18px;">
+      <h4 style="font-size:14px; color:#1e3a8a; margin-bottom:12px;">Edit Data Pengguna</h4>
+      <input type="hidden" id="editUserId">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Nama Lengkap</label>
+          <input type="text" id="editUserNama" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Email</label>
+          <input type="email" id="editUserEmail" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Password Baru</label>
+          <input type="password" id="editUserPass" placeholder="Kosongkan jika tidak diubah" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Batas Harian Khusus (Kali/Hari)</label>
+          <input type="number" id="editUserLimit" min="1" placeholder="Kosong = ikut default" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="btnSaveUserEdit" onclick="submitUserEdit()" style="padding:8px 16px; background:#16a34a; color:#fff; border:none; border-radius:6px; font-weight:600; cursor:pointer;">Simpan Perubahan</button>
+        <button onclick="document.getElementById('editUserBox').style.display='none'" style="padding:8px 14px; background:#e2e8f0; color:#334155; border:none; border-radius:6px; cursor:pointer;">Batal</button>
+      </div>
     </div>
 
     <h4 style="font-size:14px; margin-bottom:10px;">Daftar Pengguna Terdaftar</h4>
@@ -531,7 +560,8 @@
             <th style="padding:8px;">Nama</th>
             <th style="padding:8px;">Email</th>
             <th style="padding:8px;">Status</th>
-            <th style="padding:8px;">Pakai Hari Ini</th>
+            <th style="padding:8px;">Pakai / Batas</th>
+            <th style="padding:8px;">Aksi</th>
           </tr>
         </thead>
         <tbody id="adminUserTable"></tbody>
@@ -539,6 +569,7 @@
     </div>
   </div>
 </div>
+
 
 <script>
   const API_BASE = "https://riset-api.wahyudisofyan899.workers.dev";
@@ -558,7 +589,7 @@
     const authModal = document.getElementById("authModal");
 
     if (user) {
-      // Sudah login: tampilkan aplikasi & sembunyikan modal login
+     
       if (mainApp) mainApp.style.display = "block";
       authModal.style.display = "none";
       btnLogin.style.display = "none";
@@ -567,7 +598,7 @@
       quotaBadge.innerText = user.role === "admin" ? "Admin (Unlimited)" : `Kuota: ${user.usage}/${user.limit} hari ini`;
       btnAdmin.style.display = user.role === "admin" ? "inline-block" : "none";
     } else {
-      // Belum login: sembunyikan aplikasi & paksa munculkan modal login
+      
       if (mainApp) mainApp.style.display = "none";
       btnLogin.style.display = "inline-block";
       btnLogout.style.display = "none";

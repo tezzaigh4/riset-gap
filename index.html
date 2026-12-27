@@ -685,10 +685,13 @@
     updateAuthUI();
   }
 
+   let cachedAdminUsers = [];
+
   async function openAdminModal() {
     const user = getUserSession();
     if (!user || user.role !== "admin") return;
     document.getElementById("adminModal").style.display = "flex";
+    document.getElementById("editUserBox").style.display = "none";
     document.getElementById("adminSaveMsg").innerText = "Memuat data...";
 
     const res = await fetch(`${API_BASE}/api/auth`, {
@@ -698,18 +701,75 @@
     });
     const data = await res.json();
     if (data.success) {
+      cachedAdminUsers = data.users;
       document.getElementById("adminSaveMsg").innerText = "";
       document.getElementById("adminLimitInput").value = data.dailyLimit;
-      document.getElementById("adminUserTable").innerHTML = data.users.map(u => `
+      document.getElementById("adminUserTable").innerHTML = data.users.map((u, idx) => `
         <tr style="border-bottom:1px solid #e2e8f0;">
           <td style="padding:8px;">${u.nama}</td>
           <td style="padding:8px;">${u.email}</td>
           <td style="padding:8px;">${String(u.verified).toUpperCase() === 'TRUE' ? '✅ Aktif' : '⏳ Belum'}</td>
-          <td style="padding:8px;">${u.usage}x</td>
+          <td style="padding:8px;">${u.usage} / ${u.effectiveLimit}x</td>
+          <td style="padding:8px;">
+            <button onclick="openEditUser(${idx})" style="padding:4px 10px; background:#f59e0b; color:#fff; border:none; border-radius:5px; font-size:12px; cursor:pointer;">Edit</button>
+          </td>
         </tr>
       `).join("");
     }
   }
+
+  function openEditUser(idx) {
+    const u = cachedAdminUsers[idx];
+    if (!u) return;
+    document.getElementById("editUserId").value = u.id;
+    document.getElementById("editUserNama").value = u.nama;
+    document.getElementById("editUserEmail").value = u.email;
+    document.getElementById("editUserPass").value = "";
+    document.getElementById("editUserLimit").value = u.customLimit || "";
+    document.getElementById("editUserBox").style.display = "block";
+  }
+
+  async function submitUserEdit() {
+    const admin = getUserSession();
+    const btn = document.getElementById("btnSaveUserEdit");
+    const payload = {
+      action: "admin_update_user",
+      adminEmail: admin.email,
+      userId: document.getElementById("editUserId").value,
+      nama: document.getElementById("editUserNama").value.trim(),
+      email: document.getElementById("editUserEmail").value.trim(),
+      newPassword: document.getElementById("editUserPass").value,
+      customLimit: document.getElementById("editUserLimit").value
+    };
+
+    if (!payload.nama || !payload.email) {
+      alert("Nama dan email wajib diisi.");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "Menyimpan...";
+
+    try {
+      const res = await fetch(`${API_BASE}/api/auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.error) {
+        alert(data.error);
+      } else {
+        document.getElementById("editUserBox").style.display = "none";
+        await openAdminModal();
+        document.getElementById("adminSaveMsg").innerText = "Data pengguna berhasil diperbarui.";
+      }
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "Simpan Perubahan";
+    }
+  }
+
 
   async function saveDailyLimit() {
     const user = getUserSession();

@@ -795,6 +795,125 @@
     }
   }
   document.addEventListener("DOMContentLoaded", updateAuthUI);
+
+  
+  function fillSample() {
+    const contoh = [
+      "Pemanfaatan Internet of Things (IoT) untuk Pemantauan Cuaca Mikro pada Pertanian Padi",
+      "Pengaruh Pembelajaran Berbasis Proyek Terhadap Literasi Digital Mahasiswa",
+      "Optimasi Algoritma Machine Learning dalam Deteksi Dini Penyakit Tanaman Pangan",
+      "Analisis Dampak Digitalisasi UMKM Terhadap Ketahanan Ekonomi Lokal"
+    ];
+    const acak = contoh[Math.floor(Math.random() * contoh.length)];
+    const inputTopic = document.querySelector('#mainAppArea input[type="text"]');
+    if (inputTopic) inputTopic.value = acak;
+  }
+
+ 
+  async function runAnalysis() {
+    const user = getUserSession();
+    if (!user) {
+      openAuthModal("login");
+      return;
+    }
+
+    const inputTopic = document.querySelector('#mainAppArea input[type="text"]');
+    const selects = document.querySelectorAll('#mainAppArea select');
+    const topic = inputTopic ? inputTopic.value.trim() : "";
+    const level = selects[0] ? selects[0].value : "Skripsi (S1)";
+    const method = selects[1] ? selects[1].value : "Kuantitatif";
+
+    if (!topic) {
+      alert("Silakan isi Topik / Bidang Penelitian terlebih dahulu.");
+      return;
+    }
+
+    const btn = document.querySelector('button[onclick*="runAnalysis"]');
+    const originalText = btn ? btn.innerText : "Analisis Research Gap & Kerangka";
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = "Menganalisis literatur & menyusun kerangka...";
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: user.email,
+          topic: topic,
+          level: level,
+          method: method
+        })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+
+     
+      if (data.usage !== undefined && data.limit !== undefined) {
+        user.usage = data.usage;
+        user.limit = data.limit;
+        localStorage.setItem("risetgap_user", JSON.stringify(user));
+        updateAuthUI();
+      }
+
+      
+      renderAnalysisResult(data.analysis, data.references);
+    } catch (err) {
+      alert("Gagal terhubung ke server analisis: " + err.message);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = originalText;
+      }
+    }
+  }
+
+  function renderAnalysisResult(analysisText, references) {
+    let resultBox = document.getElementById("risetgapResultContainer");
+    if (!resultBox) {
+      resultBox = document.createElement("div");
+      resultBox.id = "risetgapResultContainer";
+      resultBox.style.cssText = "margin-top:24px; padding:24px; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; line-height:1.7; color:#1e293b;";
+      document.getElementById("mainAppArea").appendChild(resultBox);
+    }
+
+    const formattedAI = String(analysisText || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+      .replace(/\n/g, "<br>");
+
+    const refsHtml = (references && references.length)
+      ? `<hr style="margin:20px 0; border:none; border-top:1px solid #e2e8f0;">
+         <h3 style="font-size:16px; color:#0f172a; margin-bottom:10px;">Referensi Literatur Terkait (OpenAlex)</h3>
+         <ol style="padding-left:20px; font-size:14px; color:#334155;">
+           ${references.map(r => `<li style="margin-bottom:8px;"><b>${r.title}</b> (${r.year || '-'}) — ${r.authors || 'Penulis tidak tercantum'} ${r.doi ? `<a href="${r.doi}" target="_blank" style="color:#2563eb;">[Tautan]</a>` : ''}</li>`).join("")}
+         </ol>`
+      : "";
+
+    resultBox.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="font-size:17px; color:#0f172a; margin:0;">Hasil Analisis Research Gap & Kerangka</h3>
+        <button onclick="copyAnalysisText()" style="padding:6px 12px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; font-size:12px; cursor:pointer;">Salin Hasil</button>
+      </div>
+      <div id="aiResultBody" style="font-size:14.5px;">${formattedAI}</div>
+      ${refsHtml}
+    `;
+    resultBox.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function copyAnalysisText() {
+    const el = document.getElementById("aiResultBody");
+    if (!el) return;
+    navigator.clipboard.writeText(el.innerText);
+    alert("Hasil analisis berhasil disalin!");
+  }
+
+  
 </script>
 </body>
 </html>

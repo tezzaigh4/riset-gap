@@ -873,44 +873,95 @@
     }
   }
 
-  function renderAnalysisResult(analysisText, references) {
+    function renderAnalysisResult(analysisText, references) {
     let resultBox = document.getElementById("risetgapResultContainer");
     if (!resultBox) {
       resultBox = document.createElement("div");
       resultBox.id = "risetgapResultContainer";
-      resultBox.style.cssText = "margin-top:24px; padding:24px; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; line-height:1.7; color:#1e293b;";
+      // Samakan lebar maksimal dengan kotak form di atasnya & posisikan di tengah
+      resultBox.style.cssText = "max-width: 780px; margin: 24px auto 40px auto; padding: 0 16px; font-family: inherit; color: #1e293b;";
       document.getElementById("mainAppArea").appendChild(resultBox);
     }
 
-    const formattedAI = String(analysisText || "")
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
-      .replace(/\n/g, "<br>");
+    // Pisahkan teks AI berdasarkan bagian bernomor (1. s/d 5.) menjadi kartu-kartu rapi
+    const raw = String(analysisText || "").trim();
+    const sections = raw.split(/\n(?=(?:\*\*)?[1-5]\.\s)/g);
+
+    const cardsHtml = sections.map((sec) => {
+      const lines = sec.trim().split("\n");
+      const titleLine = lines[0].replace(/\*\*/g, "").trim();
+      const bodyLines = lines.slice(1).join("\n").trim();
+
+      const formattedBody = bodyLines
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\*\*(.*?)\*\*/g, "<strong style='color:#0f172a;'>$1</strong>")
+        .replace(/^\s*[\*\-]\s+(.*)$/gm, "<li style='margin-bottom:6px;'>$1</li>")
+        .replace(/(<li.*<\/li>)/gs, "<ul style='margin:8px 0 8px 18px; padding:0;'>$1</ul>")
+        .replace(/\n/g, "<br>");
+
+      return `
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:20px 24px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+          <h4 style="margin:0 0 12px 0; font-size:15.5px; font-weight:700; color:#1d4ed8; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+            ${titleLine}
+          </h4>
+          <div style="font-size:14px; line-height:1.7; color:#334155;">
+            ${formattedBody || titleLine}
+          </div>
+        </div>
+      `;
+    }).join("");
 
     const refsHtml = (references && references.length)
-      ? `<hr style="margin:20px 0; border:none; border-top:1px solid #e2e8f0;">
-         <h3 style="font-size:16px; color:#0f172a; margin-bottom:10px;">Referensi Literatur Terkait (OpenAlex)</h3>
-         <ol style="padding-left:20px; font-size:14px; color:#334155;">
-           ${references.map(r => `<li style="margin-bottom:8px;"><b>${r.title}</b> (${r.year || '-'}) — ${r.authors || 'Penulis tidak tercantum'} ${r.doi ? `<a href="${r.doi}" target="_blank" style="color:#2563eb;">[Tautan]</a>` : ''}</li>`).join("")}
-         </ol>`
+      ? `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:20px 24px; margin-top:8px;">
+           <h4 style="margin:0 0 12px 0; font-size:15.5px; font-weight:700; color:#0f172a;">
+             Referensi Literatur Terkait (${references.length} Artikel)
+           </h4>
+           <ol style="margin:0; padding-left:20px; font-size:13.5px; line-height:1.65; color:#334155;">
+             ${references.map(r => `
+               <li style="margin-bottom:8px;">
+                 <strong style="color:#0f172a;">${r.title}</strong> (${r.year || '-'})<br>
+                 <span style="color:#64748b; font-size:12.5px;">${r.authors || 'Penulis tidak tercantum'}</span>
+                 ${r.doi ? ` &bull; <a href="${r.doi}" target="_blank" style="color:#2563eb; text-decoration:none; font-weight:500;">Buka DOI &nearr;</a>` : ''}
+               </li>
+             `).join("")}
+           </ol>
+         </div>`
       : "";
 
     resultBox.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="font-size:17px; color:#0f172a; margin:0;">Hasil Analisis Research Gap & Kerangka</h3>
-        <button onclick="copyAnalysisText()" style="padding:6px 12px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; font-size:12px; cursor:pointer;">Salin Hasil</button>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; padding:14px 18px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px;">
+        <div>
+          <span style="font-size:15px; font-weight:700; color:#1e3a8a; display:block;">Hasil Analisis Research Gap & Kerangka</span>
+          <span style="font-size:12px; color:#3b82f6;">Siap disalin atau diunduh sebagai draf proposal</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button onclick="copyAnalysisText()" style="padding:7px 14px; background:#ffffff; color:#1d4ed8; border:1px solid #93c5fd; border-radius:6px; font-size:12.5px; font-weight:600; cursor:pointer;">Salin Teks</button>
+          <button onclick="downloadAnalysisDoc()" style="padding:7px 14px; background:#2563eb; color:#ffffff; border:none; border-radius:6px; font-size:12.5px; font-weight:600; cursor:pointer;">Unduh .doc</button>
+        </div>
       </div>
-      <div id="aiResultBody" style="font-size:14.5px;">${formattedAI}</div>
-      ${refsHtml}
+      <div id="aiResultBody">
+        ${cardsHtml}
+        ${refsHtml}
+      </div>
     `;
-    resultBox.scrollIntoView({ behavior: "smooth" });
+    resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function copyAnalysisText() {
+  function downloadAnalysisDoc() {
     const el = document.getElementById("aiResultBody");
     if (!el) return;
-    navigator.clipboard.writeText(el.innerText);
-    alert("Hasil analisis berhasil disalin!");
+    const htmlContent = `
+      <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://w3.org'>
+      <head><meta charset='utf-8'><title>Draft Research Gap</title></head>
+      <body style="font-family:Arial,sans-serif;line-height:1.6;">${el.innerHTML}</body>
+      </html>`;
+    const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Draft_Research_Gap.doc';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   

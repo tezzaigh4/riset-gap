@@ -359,6 +359,12 @@
     <a href="/" class="brand">RisetGap</a>
     <span class="version-pill">v1.1 &bull; Academic Research Assistant</span>
   </div>
+  <div id="navAuthArea" style="display:inline-flex; align-items:center; gap:10px; margin-left:16px;">
+  <span id="quotaBadge" style="display:none; font-size:12px; background:#eff6ff; color:#1e40af; padding:4px 10px; border-radius:99px; font-weight:600;"></span>
+  <button id="btnAdminPanel" onclick="openAdminModal()" style="display:none; background:#0f172a; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:13px; cursor:pointer;">Admin</button>
+  <button id="btnOpenLogin" onclick="openAuthModal('login')" style="background:#2563eb; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:13px; cursor:pointer;">Masuk</button>
+  <button id="btnLogout" onclick="logoutUser()" style="display:none; background:#fee2e2; color:#991b1b; border:none; padding:6px 12px; border-radius:6px; font-size:13px; cursor:pointer;">Keluar</button>
+</div>
   <nav class="nav-links">
     <a href="https://kelasdata.my.id" target="_blank">TzDevPortal</a>
     <a href="https://jurnal.kelasdata.my.id" target="_blank">JurnalFinder</a>
@@ -463,211 +469,222 @@
       <ol class="ref-list" id="refList"></ol>
     </div>
   </section>
+
+  
+  
 </main>
 
 <footer>
   RisetGap — Asisten Research Gap &amp; Kerangka Proposal berbasis Cloudflare Workers AI | Coder by <strong>tezzaigha</strong>
 </footer>
+<!-- MODAL LOGIN & REGISTER -->
+<div id="authModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:999; align-items:center; justify-content:center;">
+  <div style="background:#fff; width:100%; max-width:400px; padding:24px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.1);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 id="authTitle" style="font-size:18px; color:#0f172a;">Masuk ke RisetGap</h3>
+      <button onclick="closeModal('authModal')" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+    </div>
+    <div id="authAlert" style="display:none; padding:10px; border-radius:6px; font-size:13px; margin-bottom:12px;"></div>
+    
+    <div id="fieldNama" style="display:none; margin-bottom:12px;">
+      <label style="display:block; font-size:13px; margin-bottom:4px;">Nama Lengkap</label>
+      <input type="text" id="authNama" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:13px; margin-bottom:4px;">Email</label>
+      <input type="email" id="authEmail" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+    </div>
+    <div style="margin-bottom:16px;">
+      <label style="display:block; font-size:13px; margin-bottom:4px;">Password</label>
+      <input type="password" id="authPassword" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+    </div>
+    <button id="btnSubmitAuth" onclick="submitAuth()" style="width:100%; padding:10px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-weight:600; cursor:pointer;">Masuk</button>
+    
+    <p id="authSwitchText" style="text-align:center; font-size:13px; margin-top:14px; color:#64748b;">
+      Belum punya akun? <a href="javascript:void(0)" onclick="openAuthModal('register')" style="color:#2563eb;">Daftar sekarang</a>
+    </p>
+  </div>
+</div>
+
+<!-- MODAL DASHBOARD ADMIN -->
+<div id="adminModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:999; align-items:center; justify-content:center;">
+  <div style="background:#fff; width:95%; max-width:650px; max-height:85vh; overflow-y:auto; padding:24px; border-radius:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 style="font-size:18px; color:#0f172a;">Dashboard Admin — Pengaturan Kuota</h3>
+      <button onclick="closeModal('adminModal')" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+    </div>
+    
+    <div style="background:#f8fafc; padding:16px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:20px;">
+      <label style="display:block; font-size:13px; font-weight:600; margin-bottom:8px;">Batas Penggunaan Harian per User (Kali/Hari)</label>
+      <div style="display:flex; gap:10px;">
+        <input type="number" id="adminLimitInput" min="1" max="500" style="width:120px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+        <button onclick="saveDailyLimit()" style="padding:8px 16px; background:#2563eb; color:#fff; border:none; border-radius:6px; cursor:pointer;">Simpan Batas</button>
+      </div>
+      <p id="adminSaveMsg" style="font-size:12px; color:#166534; margin-top:6px;"></p>
+    </div>
+
+    <h4 style="font-size:14px; margin-bottom:10px;">Daftar Pengguna Terdaftar</h4>
+    <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;">
+        <thead>
+          <tr style="background:#f1f5f9; border-bottom:1px solid #cbd5e1;">
+            <th style="padding:8px;">Nama</th>
+            <th style="padding:8px;">Email</th>
+            <th style="padding:8px;">Status</th>
+            <th style="padding:8px;">Pakai Hari Ini</th>
+          </tr>
+        </thead>
+        <tbody id="adminUserTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
 <script>
-  const WORKER_API_URL = ["https://", "riset-api.wahyudisofyan899.workers.dev", "/api/analyze"].join("");
-  let currentData = null;
+  const API_BASE = "https://workers.dev";
+  let authMode = "login";
 
-  function fillSample() {
-    document.getElementById("topicInput").value = "Deteksi Dini Penyakit Tanaman Padi Menggunakan Deep Learning";
-    document.getElementById("levelSelect").value = "Skripsi (S1)";
-    document.getElementById("methodSelect").value = "Eksperimen / Komputasi";
+  function getUserSession() {
+    try { return JSON.parse(localStorage.getItem("risetgap_user")); } catch { return null; }
   }
 
-  async function runAnalysis() {
-    const topic = document.getElementById("topicInput").value.trim();
-    const level = document.getElementById("levelSelect").value;
-    const method = document.getElementById("methodSelect").value;
+  function updateAuthUI() {
+    const user = getUserSession();
+    const btnLogin = document.getElementById("btnOpenLogin");
+    const btnLogout = document.getElementById("btnLogout");
+    const btnAdmin = document.getElementById("btnAdminPanel");
+    const quotaBadge = document.getElementById("quotaBadge");
 
-    if (topic.length < 5) {
-      alert("Silakan masukkan topik penelitian minimal 5 karakter.");
+    if (user) {
+      btnLogin.style.display = "none";
+      btnLogout.style.display = "inline-block";
+      quotaBadge.style.display = "inline-block";
+      quotaBadge.innerText = user.role === "admin" ? "Admin (Unlimited)" : `Kuota: ${user.usage}/${user.limit} hari ini`;
+      btnAdmin.style.display = user.role === "admin" ? "inline-block" : "none";
+    } else {
+      btnLogin.style.display = "inline-block";
+      btnLogout.style.display = "none";
+      btnAdmin.style.display = "none";
+      quotaBadge.style.display = "none";
+    }
+  }
+
+  function openAuthModal(mode) {
+    authMode = mode;
+    document.getElementById("authAlert").style.display = "none";
+    document.getElementById("authModal").style.display = "flex";
+    if (mode === "register") {
+      document.getElementById("authTitle").innerText = "Daftar Akun RisetGap";
+      document.getElementById("fieldNama").style.display = "block";
+      document.getElementById("btnSubmitAuth").innerText = "Daftar";
+      document.getElementById("authSwitchText").innerHTML = 'Sudah punya akun? <a href="javascript:void(0)" onclick="openAuthModal(\'login\')" style="color:#2563eb;">Masuk</a>';
+    } else {
+      document.getElementById("authTitle").innerText = "Masuk ke RisetGap";
+      document.getElementById("fieldNama").style.display = "none";
+      document.getElementById("btnSubmitAuth").innerText = "Masuk";
+      document.getElementById("authSwitchText").innerHTML = 'Belum punya akun? <a href="javascript:void(0)" onclick="openAuthModal(\'register\')" style="color:#2563eb;">Daftar sekarang</a>';
+    }
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).style.display = "none";
+  }
+
+  async function submitAuth() {
+    const nama = document.getElementById("authNama").value.trim();
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    const alertBox = document.getElementById("authAlert");
+    const btn = document.getElementById("btnSubmitAuth");
+
+    if (!email || !password || (authMode === "register" && !nama)) {
+      alertBox.style.display = "block";
+      alertBox.style.background = "#fee2e2";
+      alertBox.style.color = "#991b1b";
+      alertBox.innerText = "Semua kolom wajib diisi.";
       return;
     }
 
-    const btn = document.getElementById("analyzeBtn");
     btn.disabled = true;
-    btn.textContent = "Menganalisis Literatur & Menyusun Kerangka...";
+    btn.innerText = "Memproses...";
 
     try {
-      const res = await fetch(WORKER_API_URL, {
+      const res = await fetch(`${API_BASE}/api/auth`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, level, method })
+        body: JSON.stringify({ action: authMode, nama, email, password })
       });
-
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Gagal memproses analisis");
 
-      currentData = data;
-      renderAnalysis(data);
-    } catch (err) {
-      alert("Terjadi kesalahan: " + err.message);
+      if (data.error) {
+        alertBox.style.display = "block";
+        alertBox.style.background = "#fee2e2";
+        alertBox.style.color = "#991b1b";
+        alertBox.innerText = data.error;
+      } else if (authMode === "register") {
+        alertBox.style.display = "block";
+        alertBox.style.background = "#dcfce7";
+        alertBox.style.color = "#166534";
+        alertBox.innerText = data.message;
+      } else if (data.success && data.user) {
+        localStorage.setItem("risetgap_user", JSON.stringify(data.user));
+        closeModal("authModal");
+        updateAuthUI();
+      }
+    } catch (e) {
+      alertBox.style.display = "block";
+      alertBox.innerText = "Terjadi kesalahan jaringan.";
     } finally {
       btn.disabled = false;
-      btn.textContent = "Analisis Research Gap & Kerangka";
+      btn.innerText = authMode === "register" ? "Daftar" : "Masuk";
     }
   }
 
-  function renderAnalysis(data) {
-    const a = data.analysis;
-    document.getElementById("noveltyBadge").textContent = "Peluang Kebaruan " + (a.novelty_score || "Tinggi");
+  function logoutUser() {
+    localStorage.removeItem("risetgap_user");
+    updateAuthUI();
+  }
 
-    document.getElementById("gapList").innerHTML = (a.gaps || [])
-      .map(g => `<li>${escapeHtml(g)}</li>`)
-      .join("");
+  async function openAdminModal() {
+    const user = getUserSession();
+    if (!user || user.role !== "admin") return;
+    document.getElementById("adminModal").style.display = "flex";
+    document.getElementById("adminSaveMsg").innerText = "Memuat data...";
 
-    document.getElementById("titleList").innerHTML = (a.titles || [])
-      .map((t, idx) => `
-        <div class="title-item">
-          <span>${escapeHtml(t)}</span>
-          <button class="btn-copy" onclick="copyText(${idx}, this)">Salin</button>
-        </div>
-      `)
-      .join("");
-
-    document.getElementById("varX").textContent = a.variables?.independent || "-";
-    document.getElementById("varY").textContent = a.variables?.dependent || "-";
-
-    document.getElementById("rqList").innerHTML = (a.research_questions || [])
-      .map(q => `<li>${escapeHtml(q)}</li>`)
-      .join("");
-
-    document.getElementById("bab1Text").textContent = a.outline?.bab1 || "-";
-    document.getElementById("bab2Text").textContent = a.outline?.bab2 || "-";
-    document.getElementById("bab3Text").textContent = a.outline?.bab3 || "-";
-
-    const refs = data.references || [];
-    const refCard = document.getElementById("refCard");
-    if (refs.length > 0) {
-      document.getElementById("refList").innerHTML = refs
-        .map(r => `<li><strong>${escapeHtml(r.title)}</strong> (${r.year}) &mdash; <em>${escapeHtml(r.journal)}</em> ${r.doi ? `[<a href="${escapeHtml(r.doi)}" target="_blank" rel="noopener">DOI</a>]` : ""}</li>`)
-        .join("");
-      refCard.style.display = "block";
-    } else {
-      refCard.style.display = "none";
+    const res = await fetch(`${API_BASE}/api/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "admin_get_data", adminEmail: user.email })
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById("adminSaveMsg").innerText = "";
+      document.getElementById("adminLimitInput").value = data.dailyLimit;
+      document.getElementById("adminUserTable").innerHTML = data.users.map(u => `
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:8px;">${u.nama}</td>
+          <td style="padding:8px;">${u.email}</td>
+          <td style="padding:8px;">${String(u.verified).toUpperCase() === 'TRUE' ? '✅ Aktif' : '⏳ Belum'}</td>
+          <td style="padding:8px;">${u.usage}x</td>
+        </tr>
+      `).join("");
     }
-
-    const section = document.getElementById("resultSection");
-    section.style.display = "block";
-    section.scrollIntoView({ behavior: "smooth" });
   }
 
-  async function copyText(titleIdx, btnEl) {
-    const text = currentData?.analysis?.titles?.[titleIdx];
-    if (!text) return;
-    await navigator.clipboard.writeText(text);
-    const orig = btnEl.textContent;
-    btnEl.textContent = "Tersalin!";
-    setTimeout(() => { btnEl.textContent = orig; }, 1500);
+  async function saveDailyLimit() {
+    const user = getUserSession();
+    const newLimit = document.getElementById("adminLimitInput").value;
+    const res = await fetch(`${API_BASE}/api/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "admin_update_limit", adminEmail: user.email, newLimit })
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById("adminSaveMsg").innerText = `Berhasil! Batas harian diperbarui menjadi ${data.dailyLimit}x/hari.`;
+    }
   }
-
-  async function copyFullFramework(btnEl) {
-    if (!currentData) return;
-    const { meta, analysis: a } = currentData;
-    const fullText = [
-      `RANCANGAN PROPOSAL PENELITIAN (${meta.level} - ${meta.method})`,
-      `Topik: ${meta.topic}`,
-      ``,
-      `1. REKOMENDASI JUDUL:`,
-      ...(a.titles || []).map((t, i) => `   ${i + 1}. ${t}`),
-      ``,
-      `2. RESEARCH GAP & NOVELTY:`,
-      ...(a.gaps || []).map(g => `   - ${g}`),
-      ``,
-      `3. VARIABEL PENELITIAN:`,
-      `   - Variabel Bebas / Fokus (X): ${a.variables?.independent || "-"}`,
-      `   - Variabel Terikat / Luaran (Y): ${a.variables?.dependent || "-"}`,
-      ``,
-      `4. RUMUSAN MASALAH:`,
-      ...(a.research_questions || []).map((q, i) => `   ${i + 1}. ${q}`),
-      ``,
-      `5. KERANGKA PROPOSAL:`,
-      `   - Bab I Pendahuluan: ${a.outline?.bab1 || "-"}`,
-      `   - Bab II Tinjauan Pustaka: ${a.outline?.bab2 || "-"}`,
-      `   - Bab III Metodologi: ${a.outline?.bab3 || "-"}`
-    ].join("\n");
-
-    await navigator.clipboard.writeText(fullText);
-    const orig = btnEl.textContent;
-    btnEl.textContent = "Kerangka Tersalin!";
-    setTimeout(() => { btnEl.textContent = orig; }, 1600);
-  }
-
-  function exportToWord() {
-    if (!currentData) return;
-    const { meta, analysis: a, references } = currentData;
-
-    const docHtml = `
-      <html xmlns:o="urn:schemas-microsoft-com:office:office"
-            xmlns:w="urn:schemas-microsoft-com:office:word"
-            xmlns="http://w3.org">
-      <head><meta charset="utf-8"><title>Draft Proposal Penelitian</title>
-      <style>
-        body { font-family: "Times New Roman", serif; font-size: 12pt; line-height: 1.5; }
-        h1 { font-size: 16pt; text-align: center; text-transform: uppercase; }
-        h2 { font-size: 13pt; margin-top: 16pt; border-bottom: 1px solid #000; padding-bottom: 3pt; }
-        p, li { text-align: justify; }
-      </style>
-      </head>
-      <body>
-        <h1>RANCANGAN KERANGKA PROPOSAL PENELITIAN</h1>
-        <p><strong>Topik Penelitian:</strong> ${escapeHtml(meta.topic)}<br>
-        <strong>Jenjang &amp; Metode:</strong> ${escapeHtml(meta.level)} &mdash; ${escapeHtml(meta.method)}<br>
-        <strong>Tingkat Kebaruan (Novelty):</strong> ${escapeHtml(a.novelty_score || "Tinggi")}</p>
-
-        <h2>1. Rekomendasi Judul Penelitian</h2>
-        <ol>${(a.titles || []).map(t => `<li>${escapeHtml(t)}</li>`).join("")}</ol>
-
-        <h2>2. Identifikasi Research Gap &amp; Kebaruan (Novelty)</h2>
-        <ul>${(a.gaps || []).map(g => `<li>${escapeHtml(g)}</li>`).join("")}</ul>
-
-        <h2>3. Variabel Penelitian</h2>
-        <ul>
-          <li><strong>Variabel Bebas / Fokus (X):</strong> ${escapeHtml(a.variables?.independent || "-")}</li>
-          <li><strong>Variabel Terikat / Luaran (Y):</strong> ${escapeHtml(a.variables?.dependent || "-")}</li>
-        </ul>
-
-        <h2>4. Rumusan Masalah</h2>
-        <ol>${(a.research_questions || []).map(q => `<li>${escapeHtml(q)}</li>`).join("")}</ol>
-
-        <h2>5. Garis Besar Kerangka Proposal (Bab I - Bab III)</h2>
-        <p><strong>BAB I. PENDAHULUAN</strong><br>${escapeHtml(a.outline?.bab1 || "-")}</p>
-        <p><strong>BAB II. TINJAUAN PUSTAKA</strong><br>${escapeHtml(a.outline?.bab2 || "-")}</p>
-        <p><strong>BAB III. METODOLOGI PENELITIAN</strong><br>${escapeHtml(a.outline?.bab3 || "-")}</p>
-
-        ${Array.isArray(references) && references.length > 0 ? `
-          <h2>6. Referensi Literatur Pendukung (OpenAlex)</h2>
-          <ol>${references.map(r => `<li>${escapeHtml(r.title)} (${r.year}). <em>${escapeHtml(r.journal)}</em>. ${escapeHtml(r.doi || "")}</li>`).join("")}</ol>
-        ` : ""}
-      </body>
-      </html>
-    `;
-
-    const blob = new Blob(["\ufeff", docHtml], { type: "application/msword" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    const slug = meta.topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
-    link.href = url;
-    link.download = `Draft-Proposal-${slug || "RisetGap"}.doc`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
+  document.addEventListener("DOMContentLoaded", updateAuthUI);
 </script>
-
 </body>
 </html>

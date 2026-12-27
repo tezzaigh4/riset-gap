@@ -725,7 +725,7 @@
     }
   }
 
-  function openEditUser(idx) {
+    function openEditUser(idx) {
     const u = cachedAdminUsers[idx];
     if (!u) return;
     document.getElementById("editUserId").value = u.id;
@@ -733,6 +733,7 @@
     document.getElementById("editUserEmail").value = u.email;
     document.getElementById("editUserPass").value = "";
     document.getElementById("editUserLimit").value = u.customLimit || "";
+    document.getElementById("editUserReset").checked = false;
     document.getElementById("editUserBox").style.display = "block";
   }
 
@@ -746,7 +747,8 @@
       nama: document.getElementById("editUserNama").value.trim(),
       email: document.getElementById("editUserEmail").value.trim(),
       newPassword: document.getElementById("editUserPass").value,
-      customLimit: document.getElementById("editUserLimit").value
+      customLimit: document.getElementById("editUserLimit").value,
+      resetUsage: document.getElementById("editUserReset").checked
     };
 
     if (!payload.nama || !payload.email) {
@@ -776,6 +778,7 @@
       btn.innerText = "Simpan Perubahan";
     }
   }
+
 
 
   async function saveDailyLimit() {
